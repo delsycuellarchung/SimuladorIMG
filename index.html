@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador IMG</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --fondo:       #f7f7f5;
+            --superficie:  #ffffff;
+            --borde:       #e4e4e0;
+            --texto:       #1a1a18;
+            --suave:       #8a8a82;
+            --acento:      #1a1a18;
+            --acento-bg:   #1a1a18;
+            --acento-txt:  #ffffff;
+            --radio:       6px;
+            --transicion:  140ms ease;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--fondo);
+            color: var(--texto);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 48px 24px;
+        }
+
+        .contenedor {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        /* ── Encabezado ─────────────────────────────────────── */
+        header {
+            border-bottom: 1px solid var(--borde);
+            padding-bottom: 20px;
+        }
+
+        .titulo {
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--suave);
+            margin-bottom: 6px;
+        }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 300;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        /* ── Zona de carga ──────────────────────────────────── */
+        .zona-carga {
+            background: var(--superficie);
+            border: 1px solid var(--borde);
+            border-radius: var(--radio);
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            cursor: pointer;
+            transition: border-color var(--transicion);
+        }
+
+        .zona-carga:hover { border-color: var(--texto); }
+
+        .zona-carga input[type="file"] { display: none; }
+
+        .icono-carga {
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--borde);
+            border-radius: var(--radio);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 16px;
+        }
+
+        .carga-texto p {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .carga-texto span {
+            font-size: 12px;
+            color: var(--suave);
+            font-family: 'DM Mono', monospace;
+        }
+
+        /* ── Canvas ─────────────────────────────────────────── */
+        .marco-canvas {
+            background: var(--superficie);
+            border: 1px solid var(--borde);
+            border-radius: var(--radio);
+            overflow: hidden;
+            line-height: 0;
+        }
+
+        #lienzo {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* ── Filtros ─────────────────────────────────────────── */
+        .seccion-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--suave);
+            margin-bottom: 10px;
+        }
+
+        .grupo-botones {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        button {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: var(--radio);
+            border: 1px solid var(--borde);
+            background: var(--superficie);
+            color: var(--texto);
+            cursor: pointer;
+            transition: background var(--transicion), border-color var(--transicion), color var(--transicion);
+            white-space: nowrap;
+        }
+
+        button:hover {
+            border-color: var(--texto);
+            background: var(--fondo);
+        }
+
+        button.activo {
+            background: var(--acento-bg);
+            color: var(--acento-txt);
+            border-color: var(--acento-bg);
+        }
+
+        button.peligro {
+            color: #c0392b;
+            border-color: #e4e4e0;
+        }
+
+        button.peligro:hover {
+            background: #fff5f5;
+            border-color: #c0392b;
+        }
+
+        /* ── Pixelar ─────────────────────────────────────────── */
+        .fila-pixelar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            padding: 16px;
+            background: var(--superficie);
+            border: 1px solid var(--borde);
+            border-radius: var(--radio);
+        }
+
+        .fila-pixelar label {
+            font-size: 13px;
+            color: var(--suave);
+            white-space: nowrap;
+        }
+
+        #sliderBloque {
+            flex: 1;
+            min-width: 100px;
+            accent-color: var(--acento);
+            cursor: pointer;
+        }
+
+        #etiquetaTamano {
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            font-weight: 500;
+            min-width: 32px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+
+        <!-- Encabezado -->
+        <header>
+            <p class="titulo">Herramienta</p>
+            <h1>Simulador de imagen</h1>
+        </header>
+
+        <!-- Zona de carga (clic abre el selector) -->
+            <!-- Zona de carga (selector visible) -->
+            <input type="file" id="selector" accept="image/*">
+
+        <!-- Canvas -->
+        <div class="marco-canvas">
+            <canvas id="lienzo" width="500" height="360"></canvas>
+        </div>
+
+        <!-- Filtros -->
+        <div>
+            <p class="seccion-label">Filtros</p>
+            <div class="grupo-botones">
+                <button id="btnOriginal">Original</button>
+                <button id="btnSepia">Sepia</button>
+                <button id="btnBinaria">Binaria</button>
+                <button id="btnInvertir">Invertir</button>
+                <button id="btnLimpiar" class="peligro">Limpiar</button>
+            </div>
+
+            <!-- Pixelar con slider -->
+            <div class="fila-pixelar">
+                <label for="sliderBloque">Pixelar</label>
+                <input type="range" id="sliderBloque" min="2" max="40" value="10" step="1">
+                <span id="etiquetaTamano">10px</span>
+                <button id="btnPixelar">Aplicar</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        (function () {
+            const lienzo   = document.getElementById('lienzo');
+            const pincel   = lienzo.getContext('2d');
+            const selector = document.getElementById('selector');
+            const slider   = document.getElementById('sliderBloque');
+            const etiqueta = document.getElementById('etiquetaTamano');
+            const nombreArchivoElem = document.getElementById('nombreArchivo');
+
+            // Botones de filtro (para manejar el estado "activo")
+            const botonesFiltrо = [
+                document.getElementById('btnOriginal'),
+                document.getElementById('btnSepia'),
+                document.getElementById('btnBinaria'),
+                document.getElementById('btnInvertir'),
+                document.getElementById('btnPixelar'),
+            ];
+
+            let pixelesOriginales = null;
+
+            // ─── Lienzo ────────────────────────────────────────────────────
+
+            function limpiar() {
+                pincel.clearRect(0, 0, lienzo.width, lienzo.height);
+                pincel.fillStyle = '#f7f7f5';
+                pincel.fillRect(0, 0, lienzo.width, lienzo.height);
+            }
+
+            function dibujarImagen(img) {
+                const escala = Math.min(lienzo.width / img.width, lienzo.height / img.height);
+                const ancho  = Math.round(img.width  * escala);
+                const alto   = Math.round(img.height * escala);
+                const desdeX = Math.round((lienzo.width  - ancho) / 2);
+                const desdeY = Math.round((lienzo.height - alto)  / 2);
+
+                limpiar();
+                pincel.drawImage(img, desdeX, desdeY, ancho, alto);
+                pixelesOriginales = pincel.getImageData(0, 0, lienzo.width, lienzo.height);
+            }
+
+            // ─── Píxeles ───────────────────────────────────────────────────
+
+            function leerPixeles() {
+                return new ImageData(
+                    new Uint8ClampedArray(pixelesOriginales.data),
+                    lienzo.width,
+                    lienzo.height
+                );
+            }
+
+            function escribirPixeles(datos) {
+                pincel.putImageData(datos, 0, 0);
+            }
+
+            function aplicarFiltro(transformar) {
+                const datos = leerPixeles();
+                const px    = datos.data;
+
+                for (let i = 0; i < px.length; i += 4) {
+                    const [nr, ng, nb] = transformar(px[i], px[i+1], px[i+2]);
+                    px[i]     = nr;
+                    px[i + 1] = ng;
+                    px[i + 2] = nb;
+                }
+
+                escribirPixeles(datos);
+            }
+
+            // ─── Filtros ───────────────────────────────────────────────────
+
+            function filtroSepia(r, g, b) {
+                return [
+                    Math.min(255, r * 0.393 + g * 0.769 + b * 0.189),
+                    Math.min(255, r * 0.349 + g * 0.686 + b * 0.168),
+                    Math.min(255, r * 0.272 + g * 0.534 + b * 0.131),
+                ];
+            }
+
+            function filtroBinaria(r, g, b) {
+                const gris  = r * 0.299 + g * 0.587 + b * 0.114;
+                const color = gris > 128 ? 255 : 0;
+                return [color, color, color];
+            }
+
+            function filtroInvertir(r, g, b) {
+                return [255 - r, 255 - g, 255 - b];
+            }
+
+            function filtroPixelar(tamano) {
+                const datos = leerPixeles();
+                const px    = datos.data;
+                const ancho = lienzo.width;
+                const alto  = lienzo.height;
+
+                for (let by = 0; by < alto; by += tamano) {
+                    for (let bx = 0; bx < ancho; bx += tamano) {
+                        const origen = (by * ancho + bx) * 4;
+                        const r = px[origen], g = px[origen+1], b = px[origen+2];
+
+                        for (let dy = 0; dy < tamano; dy++) {
+                            for (let dx = 0; dx < tamano; dx++) {
+                                const px2 = bx + dx, py2 = by + dy;
+                                if (px2 >= ancho || py2 >= alto) continue;
+                                const idx = (py2 * ancho + px2) * 4;
+                                px[idx] = r; px[idx+1] = g; px[idx+2] = b;
+                            }
+                        }
+                    }
+                }
+
+                escribirPixeles(datos);
+            }
+
+            // ─── Estado visual del botón activo ────────────────────────────
+
+            function marcarActivo(btn) {
+                botonesFiltrо.forEach(b => b.classList.remove('activo'));
+                if (btn) btn.classList.add('activo');
+            }
+
+            // ─── Eventos ───────────────────────────────────────────────────
+
+            slider.addEventListener('input', function () {
+                etiqueta.textContent = slider.value + 'px';
+            });
+
+            document.getElementById('btnOriginal').onclick = function () {
+                if (!pixelesOriginales) return;
+                escribirPixeles(leerPixeles());
+                marcarActivo(this);
+            };
+
+            document.getElementById('btnSepia').onclick = function () {
+                if (!pixelesOriginales) return;
+                aplicarFiltro(filtroSepia);
+                marcarActivo(this);
+            };
+
+            document.getElementById('btnBinaria').onclick = function () {
+                if (!pixelesOriginales) return;
+                aplicarFiltro(filtroBinaria);
+                marcarActivo(this);
+            };
+
+            document.getElementById('btnInvertir').onclick = function () {
+                if (!pixelesOriginales) return;
+                aplicarFiltro(filtroInvertir);
+                marcarActivo(this);
+            };
+
+            document.getElementById('btnPixelar').onclick = function () {
+                if (!pixelesOriginales) return;
+                filtroPixelar(parseInt(slider.value, 10));
+                marcarActivo(this);
+            };
+
+            document.getElementById('btnLimpiar').onclick = function () {
+                limpiar();
+                selector.value    = '';
+                pixelesOriginales = null;
+                if (nombreArchivoElem) nombreArchivoElem.textContent = 'Elegir imagen';
+                marcarActivo(null);
+            };
+
+            // ─── Cargar imagen ─────────────────────────────────────────────
+
+            selector.addEventListener('change', function (evento) {
+                const archivo = evento.target.files[0];
+                if (!archivo) { limpiar(); return; }
+
+                if (nombreArchivoElem) nombreArchivoElem.textContent = archivo.name;
+
+                const lector = new FileReader();
+                lector.onload = function (e) {
+                    const img = new Image();
+                    img.onload = () => { dibujarImagen(img); marcarActivo(null); };
+                    img.src    = e.target.result;
+                };
+                lector.readAsDataURL(archivo);
+            });
+
+            limpiar();
+        })();
+    </script>
+</body>
+</html>
